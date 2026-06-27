@@ -556,19 +556,6 @@ String extractBetween(const String &s, const String &key) {
   return s.substring(pos, end);
 }
 
-uint64_t parseCountAfter(const String &payload, const char *key) {
-  int pos = payload.indexOf(key);
-  if (pos < 0) return 0;
-  pos += strlen(key);
-  while (pos < (int)payload.length() && !isDigit(payload[pos])) ++pos;
-  uint64_t value = 0;
-  while (pos < (int)payload.length() && isDigit(payload[pos])) {
-    value = value * 10 + (payload[pos] - '0');
-    ++pos;
-  }
-  return value;
-}
-
 void storeFans(Platform p, uint64_t fans) {
   pdata[p].num = fans;
   pdata[p].hasNum = true;
@@ -1297,7 +1284,6 @@ void openPomodoroConfig();
 void openWizardWelcome();
 void wizardGoPlatforms();
 void buildHome();
-void openPlatformsSelect();
 void openColorSelect();
 void openWebConfig();
 
@@ -3689,44 +3675,6 @@ void openColorSelect() {
     }
     lv_obj_add_event_cb(btn, colorPickCb, LV_EVENT_CLICKED,
                         (void *)(intptr_t)kAccentChoices[i]);
-  }
-  pushPage(scr);
-}
-
-// ---------------------------------------------------------------------------
-// Platforms multi-select (which platforms appear on the home screen)
-// ---------------------------------------------------------------------------
-void platformChkCb(lv_event_t *e) {
-  lv_obj_t *cb = lv_event_get_target(e);
-  int p = (int)(intptr_t)lv_event_get_user_data(e);
-  bool checked = lv_obj_has_state(cb, LV_STATE_CHECKED);
-  // keep at least one enabled
-  int count = 0;
-  for (int i = 0; i < kNumPlatforms; ++i) if (enabled[i]) count++;
-  if (!checked && count <= 1) {
-    lv_obj_add_state(cb, LV_STATE_CHECKED);  // refuse to clear the last one
-    return;
-  }
-  enabled[p] = checked;
-  saveSettings();
-  homeNeedsRebuild = true;  // home rebuilt when we navigate back
-}
-
-void openPlatformsSelect() {
-  lv_obj_t *scr = makeScreen();
-  makeHeader(scr, T("展示平台", "Platforms"));
-  lv_obj_t *hint = lv_label_create(scr);
-  lv_label_set_text(hint, T("勾选要展示的平台", "Pick which to show"));
-  lv_obj_align(hint, LV_ALIGN_TOP_MID, 0, 44);
-  int row = 0;
-  for (int i = 0; i < kNumPlatforms; ++i) {
-    if (!platformUsable((Platform)i)) continue;
-    lv_obj_t *cb = lv_checkbox_create(scr);
-    lv_checkbox_set_text(cb, platformName((Platform)i));
-    lv_obj_align(cb, LV_ALIGN_TOP_LEFT, 20, 72 + row * 38);
-    if (enabled[i]) lv_obj_add_state(cb, LV_STATE_CHECKED);
-    lv_obj_add_event_cb(cb, platformChkCb, LV_EVENT_VALUE_CHANGED, (void *)(intptr_t)i);
-    ++row;
   }
   pushPage(scr);
 }
